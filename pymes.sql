@@ -1,0 +1,77 @@
+DECLARE v_fecha_inicio STRING DEFAULT '20260222'; 
+DECLARE v_fecha_fin STRING DEFAULT '20260222';
+
+CREATE OR REPLACE TABLE telecom-bq.TEMP_Bauti_e4.Personal_Home_PYMES_General_GA4 AS (
+SELECT
+  DATE(TIMESTAMP_MICROS(event_timestamp), "America/Argentina/Buenos_Aires") AS fecha,
+  EXTRACT(HOUR FROM DATETIME(TIMESTAMP_MICROS(event_timestamp), "America/Argentina/Buenos_Aires")) AS hora,
+  user_pseudo_id,
+  CONCAT(user_pseudo_id, "_",COALESCE(CAST((SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id') AS STRING),"0")) AS session_id,
+  event_name,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'element') AS element, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'section') AS section, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'action') AS action,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'component') AS component, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'component2') AS component2, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'component3') AS component3, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'component4') AS component4, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'component5') AS component5, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'creative_name') AS creative_name, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'creative_slot') AS creative_slot, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'error_code') AS error_code, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'error_code_message') AS error_code_message, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'error_message') AS error_message, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'error_reason') AS error_reason, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'error_type') AS error_type, 
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'screen_name') AS screen_name,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_location') AS page_location,
+  (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_referrer') AS page_referrer,
+  device.web_info.hostname AS hostname,
+  device.category AS device_category,
+  device.mobile_brand_name AS device_brand,
+  device.mobile_model_name AS device_model,
+  geo.city AS city,
+  geo.region AS region,
+  session_traffic_source_last_click.cross_channel_campaign.source AS session_source,
+  session_traffic_source_last_click.cross_channel_campaign.medium AS session_medium,
+  session_traffic_source_last_click.cross_channel_campaign.campaign_name AS session_campaign,
+  COUNT(*) AS event_count
+FROM `teco-prod-datalake-8f6a.analytics_330231068.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN v_fecha_inicio AND v_fecha_fin
+  AND device.web_info.hostname = 'www.personal.com.ar'
+  AND (SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id') IS NOT NULL
+  AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'page_location') LIKE '%www.personal.com.ar/pymes%'
+GROUP BY
+  fecha,
+  hora,
+  user_pseudo_id,
+  session_id,
+  event_name,
+  element,
+  section,
+  action,
+  component,
+  component2,
+  component3,
+  component4,
+  component5,
+  city,
+  creative_slot,
+  creative_name,
+  error_code,
+  error_code_message,
+  error_message,
+  error_reason,
+  error_type,
+  region,
+  screen_name,
+  page_location,
+  page_referrer,
+  hostname,
+  device_category,
+  device_brand,
+  device_model,
+  session_source,
+  session_medium,
+  session_campaign
+)
